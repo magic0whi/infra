@@ -24,7 +24,10 @@ variable "temp_nodes" {
 }
 
 locals {
-  nodes = [{ name = "proteus-nixos-3" }]
+  nodes = [
+    { name = "proteus-nixos-3" },
+    { name = "proteus-nixos-7", shape = "VM.Standard.A1.Flex", ocpus = 4, memory_in_gbs = 24, boot_in_gbs = 100 },
+  ]
   # Always Free only applies in the home region, so A1.Flex is billed here
   tokyo_temp_nodes = var.temp_nodes ? [{ name = "proteus-tmp-0", shape = "VM.Standard.A1.Flex", ocpus = 1, memory_in_gbs = 2 }] : []
 }
@@ -47,6 +50,12 @@ module "nodes" {
 
   compartment_id          = var.compartment_id
   name                    = each.value.name
+  availability_domain     = try(each.value.ad, null)
+  fault_domain            = try(each.value.fault_domain, null)
+  shape                   = try(each.value.shape, null)
+  ocpus                   = try(each.value.ocpus, null)
+  memory_in_gbs           = try(each.value.memory_in_gbs, null)
+  boot_volume_size_in_gbs = try(each.value.boot_in_gbs, 50) # not null: null means image default (~47 GB)
   swap_volume_size_in_gbs = try(each.value.swap_in_gbs, null)
   subnet_id               = module.network.subnet_id
 }
