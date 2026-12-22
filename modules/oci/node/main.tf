@@ -7,8 +7,18 @@ variable "compartment_id" { type = string }
 variable "name" { type = string }
 variable "subnet_id" { type = string }
 variable "shape" {
+  type     = string
+  default  = "VM.Standard.E2.1.Micro"
+  nullable = false # null falls back to the default
+}
+variable "availability_domain" {
+  type     = number
+  default  = 1 # 1-based, matches the "-AD-<n>" suffix
+  nullable = false
+}
+variable "fault_domain" {
   type    = string
-  default = "VM.Standard.E2.1.Micro"
+  default = null # e.g. "FAULT-DOMAIN-1"; null = let OCI pick
 }
 variable "ocpus" { # only for Flex shapes
   type    = number
@@ -44,7 +54,8 @@ data "oci_core_images" "ubuntu" {
 
 resource "oci_core_instance" "node" {
   compartment_id      = var.compartment_id
-  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[0].name
+  availability_domain = data.oci_identity_availability_domains.ads.availability_domains[var.availability_domain - 1].name
+  fault_domain        = var.fault_domain
   display_name        = var.name
   shape               = var.shape
 
@@ -70,6 +81,9 @@ resource "oci_core_instance" "node" {
   }
 
   metadata = { ssh_authorized_keys = var.ssh_keys }
+
+  # a newer Ubuntu image must not replace the boot volume (it's reinstalled with NixOS)
+  lifecycle { ignore_changes = [source_details[0].source_id] }
 }
 
 resource "oci_core_volume" "swap_tmp" {
