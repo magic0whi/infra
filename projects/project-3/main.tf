@@ -1,6 +1,9 @@
+# Each Terraform module looks up provider sources on its own. Terraform assumes `hashicorp/<name>` if without a declared
+# source for a provider name.
 terraform {
   required_providers {
-    oci = { source = "oracle/oci" } # version pinned in modules/oci/provider
+    oci        = { source = "oracle/oci" }            # version pinned in modules/oci/provider
+    cloudflare = { source = "cloudflare/cloudflare" } # version pinned in modules/cloudflare/provider
   }
 }
 variable "compartment_id" {
@@ -58,6 +61,15 @@ module "nodes" {
   boot_volume_size_in_gbs = try(each.value.boot_in_gbs, 50) # not null: null means image default (~47 GB)
   swap_volume_size_in_gbs = try(each.value.swap_in_gbs, null)
   subnet_id               = module.network.subnet_id
+}
+
+module "cloudflare_provider" { source = "../../modules/cloudflare/provider" }
+
+provider "cloudflare" {}
+
+module "dns" {
+  source = "../../modules/cloudflare/node-records"
+  nodes  = { for k, n in module.nodes : k => n.public_ip }
 }
 
 module "temp_nodes_tokyo" {

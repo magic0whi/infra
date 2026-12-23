@@ -75,3 +75,15 @@ terraform init
 terraform plan
 terraform apply
 ```
+
+## DNS Records
+
+Every project creates `<node>.proteus11451.online` A records in Cloudflare (`modules/cloudflare/node-records`).
+Terraform only creates them, seeded with the node's current public IP. After that, ddclient on each host updates the IP
+(`lifecycle { ignore_changes = [content] }`).
+
+Export an API token with only `Zone -> DNS -> Edit` on the zone (the "Edit zone DNS" template) before `plan`/`apply`:
+
+```bash
+export CLOUDFLARE_API_TOKEN=$(systemd-ask-password)
+```

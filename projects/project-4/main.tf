@@ -1,3 +1,8 @@
+terraform {
+  required_providers {
+    cloudflare = { source = "cloudflare/cloudflare" } # version pinned in modules/cloudflare/provider
+  }
+}
 variable "project_id" {
   type        = string
   description = "GCP Project ID from tfvafs"
@@ -54,4 +59,13 @@ module "nodes" {
 
   network_id   = module.network.network_id
   network_name = module.network.network_name
+}
+
+module "cloudflare_provider" { source = "../../modules/cloudflare/provider" }
+
+provider "cloudflare" {}
+
+module "dns" {
+  source = "../../modules/cloudflare/node-records"
+  nodes  = { for k, n in module.nodes : k => n.public_ip }
 }
