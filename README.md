@@ -8,6 +8,7 @@ Each project uses its own gcloud configuration (and credentials). To switch:
 gcloud config configurations activate project-0
 gcloud config configurations activate project-1
 gcloud config configurations activate project-2
+gcloud config configurations activate project-4
 ```
 
 ## Rescue
